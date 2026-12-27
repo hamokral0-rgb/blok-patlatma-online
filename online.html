@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blok Patlatma Online</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;padding:18px;background:#101522;color:#fff;font-family:Arial,sans-serif;text-align:center}
+h1{margin:12px 0 18px}
+.panel{max-width:440px;margin:14px auto;padding:16px;background:#202b3e;border-radius:16px}
+button,input{width:100%;max-width:320px;padding:13px;margin:6px auto;border:0;border-radius:10px;font-size:16px}
+button{display:block;background:#20c878;color:#07140e;font-weight:bold}
+button.secondary{background:#34445e;color:white}
+input{display:block;background:#2a3549;color:white}
+small{color:#b8c4d8}
+.hidden{display:none!important}
+#board{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;max-width:360px;margin:18px auto}
+.cell{aspect-ratio:1;background:#2a3a52;border-radius:6px}
+.cell.on{background:#20c878}
+#players p{margin:8px 0;padding:8px;background:#2b3950;border-radius:8px}
+.tag{display:inline-block;background:#e2b83f;color:#241900;border-radius:20px;padding:4px 9px;font-weight:bold;font-size:12px;margin-left:5px}
+#status{min-height:22px;color:#b9c9df}
+</style>
+</head>
+<body>
+<h1>🟩 Blok Patlatma</h1>
+<div id="status">Modunu seç.</div>
+
+<section id="home" class="panel">
+  <button onclick="startOffline()">🎮 Offline oyna</button>
+  <button class="secondary" onclick="showOnline()">🌐 Online modu</button>
+  <p><small>Offline modda internet ve Google girişi gerekmez.</small></p>
+</section>
+
+<section id="namePanel" class="panel hidden">
+  <h3>Oyuncu adın</h3>
+  <input id="nameInput" maxlength="18" placeholder="Oyuncu adını yaz">
+  <button onclick="saveName()">Devam et</button>
+</section>
+
+<section id="onlinePanel" class="panel hidden">
+  <h3>Online mod</h3>
+  <div id="loginArea">
+    <button onclick="login()">Google ile giriş yap</button>
+  </div>
+  <div id="onlineMenu" class="hidden">
+    <p id="signedName"></p>
+    <input id="onlineName" maxlength="18" placeholder="Oyuncu adın">
+    <button onclick="createRoom()">Oda oluştur</button>
+    <input id="roomCode" inputmode="numeric" maxlength="6" placeholder="6 haneli oda kodu">
+    <button class="secondary" onclick="joinRoom()">Odaya katıl</button>
+  </div>
+  <button class="secondary" onclick="goHome()">Geri</button>
+</section>
+
+<section id="gamePanel" class="panel hidden">
+  <h2 id="modeTitle">Oyun</h2>
+  <p id="roomLine" class="hidden">Oda kodu: <b id="code"></b></p>
+  <p>Oyuncu: <b id="currentName"></b> <span id="adminTag" class="tag hidden">👑 ADMIN</span></p>
+  <h3>Skor: <span id="score">0</span></h3>
+  <div id="players" class="hidden"></div>
+  <div id="board"></div>
+  <button class="secondary" onclick="resetBoard()">Tahtayı sıfırla</button>
+  <button class="secondary" onclick="leaveGame()">Menüye dön</button>
+</section>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,setDoc,getDoc,updateDoc,deleteDoc,collection,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig={
+ apiKey:"AIzaSyAB4KMV3HFzZA-_4TtdsZpEBRw3qq2UTls",
+ authDomain:"blok-patlatma-online-de8b3.firebaseapp.com",
+ projectId:"blok-patlatma-online-de8b3",
+ storageBucket:"blok-patlatma-online-de8b3.firebasestorage.app",
+ messagingSenderId:"137549702118",
+ appId:"1:137549702118:web:656b4184f7928fa8b16c27",
+ measurementId:"G-55Y43CSWLB"
+};
+
+// Kendi UID'ni bu metinle değiştir. UID'ni kimseyle paylaşma.
+const ADMIN_UID="MJgdpV0yR5XMH2j0fUamM0zHhn02";
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+let user=null,roomId=null,owner=false,score=0,mode="offline",stopPlayers=null,stopRoom=null,playerLabel="Oyuncu";
+let localCells=new Set();
+
+const $=id=>document.getElementById(id);
+function show(id){["home","namePanel","onlinePanel","gamePanel"].forEach(x=>$(x).classList.add("hidden"));$(id).classList.remove("hidden");}
+function setStatus(t){$("status").textContent=t;}
+function isAdmin(){return !!user && ADMIN_UID!=="ADMIN_UID_BURAYA" && user.uid===ADMIN_UID;}
+function updateIdentity(){
+ $("currentName").textContent=playerLabel;
+ $("adminTag").classList.toggle("hidden",!isAdmin());
+}
+function safeName(v){return String(v||"").trim().replace(/[<>]/g,"").slice(0,18)||"Oyuncu";}
+
+window.goHome=()=>{show("home");setStatus("Modunu seç.");};
+window.showOnline=()=>{show("onlinePanel");setStatus("Online mod.");};
+window.startOffline=()=>{mode="offline";score=0;localCells.clear();show("namePanel");$("nameInput").value=localStorage.getItem("bp_name")||"";setStatus("Offline mod seçildi.");};
+window.saveName=()=>{
+ playerLabel=safeName($("nameInput").value);
+ localStorage.setItem("bp_name",playerLabel);
+ score=0;mode="offline";
+ openGame();
+};
+window.login=async()=>{
+ try{
+  const result=await signInWithPopup(auth,new GoogleAuthProvider());
+  user=result.user;
+  $("loginArea").classList.add("hidden");
+  $("onlineMenu").classList.remove("hidden");
+  $("signedName").textContent="Google hesabı bağlandı.";
+  $("onlineName").value=localStorage.getItem("bp_name")||"";
+  setStatus("Giriş başarılı. Oyuncu adını yaz.");
+ }catch(e){alert("Giriş hatası: "+e.message);}
+};
+function openGame(){
+ show("gamePanel");
+ $("modeTitle").textContent=mode==="offline"?"🎮 Offline oyun":"🌐 Online oda";
+ $("roomLine").classList.toggle("hidden",mode!=="online");
+ $("players").classList.toggle("hidden",mode!=="online");
+ $("score").textContent=score;
+ updateIdentity();drawBoard();
+}
+function drawBoard(){
+ const b=$("board");b.innerHTML="";
+ for(let i=0;i<64;i++){
+  const c=document.createElement("button");
+  c.className="cell";c.type="button";c.setAttribute("aria-label","Kare "+(i+1));
+  if(localCells.has(i))c.classList.add("on");
+  c.onclick=async()=>{
+   if(localCells.has(i))return;
+   localCells.add(i);c.classList.add("on");score+=10;$("score").textContent=score;
+   if(mode==="online"&&user&&roomId){
+    try{await updateDoc(doc(db,"rooms",roomId,"players",user.uid),{score,lastSeen:Date.now()});}
+    catch(e){console.error(e);setStatus("Skor kaydedilemedi: "+e.message);}
+   }
+  };
+  b.appendChild(c);
+ }
+}
+window.resetBoard=async()=>{
+ localCells.clear();score=0;$("score").textContent="0";drawBoard();
+ if(mode==="online"&&user&&roomId){
+  try{await updateDoc(doc(db,"rooms",roomId,"players",user.uid),{score:0,lastSeen:Date.now()});}
+  catch(e){setStatus("Skor sıfırlanamadı: "+e.message);}
+ }
+};
+window.createRoom=async()=>{
+ if(!user)return alert("Önce Google ile giriş yap.");
+ playerLabel=safeName($("onlineName").value);localStorage.setItem("bp_name",playerLabel);
+ roomId=String(Math.floor(100000+Math.random()*900000));owner=true;score=0;localCells.clear();mode="online";
+ const now=Date.now();
+ try{
+  await setDoc(doc(db,"rooms",roomId),{code:roomId,ownerUid:user.uid,ownerName:playerLabel,status:"open",createdAt:now,heartbeatAt:now,expiresAt:now+120000});
+  await enterRoom();
+ }catch(e){alert("Oda oluşturulamadı: "+e.message);}
+};
+window.joinRoom=async()=>{
+ if(!user)return alert("Önce Google ile giriş yap.");
+ playerLabel=safeName($("onlineName").value);localStorage.setItem("bp_name",playerLabel);
+ roomId=$("roomCode").value.trim();owner=false;score=0;localCells.clear();mode="online";
+ if(!/^\d{6}$/.test(roomId))return alert("6 haneli oda kodunu yaz.");
+ try{
+  const snap=await getDoc(doc(db,"rooms",roomId));
+  if(!snap.exists()||snap.data().status!=="open")return alert("Oda bulunamadı veya kapalı.");
+  await enterRoom();
+ }catch(e){alert("Katılma hatası: "+e.message);}
+};
+async function enterRoom(){
+ await setDoc(doc(db,"rooms",roomId,"players",user.uid),{uid:user.uid,name:playerLabel,score:0,joinedAt:Date.now(),lastSeen:Date.now()});
+ $("code").textContent=roomId;
+ openGame();setStatus("Online odaya bağlandın.");
+ if(stopPlayers)stopPlayers();if(stopRoom)stopRoom();
+ stopPlayers=onSnapshot(collection(db,"rooms",roomId,"players"),snap=>{
+  $("players").innerHTML="";
+  snap.forEach(p=>{
+   const d=p.data(),line=document.createElement("p");
+   line.textContent=(d.name||"Oyuncu")+" — "+(d.score||0)+" puan";
+   $("players").appendChild(line);
+  });
+ });
+ stopRoom=onSnapshot(doc(db,"rooms",roomId),snap=>{
+  if(!snap.exists()||snap.data().status!=="open"){alert("Oda kapandı.");cleanup();goHome();}
+ });
+}
+function cleanup(){if(stopPlayers)stopPlayers();if(stopRoom)stopRoom();stopPlayers=null;stopRoom=null;}
+window.leaveGame=async()=>{
+ if(mode==="online"&&user&&roomId){
+  try{
+   if(owner)await updateDoc(doc(db,"rooms",roomId),{status:"closed",closedAt:Date.now()});
+   else await deleteDoc(doc(db,"rooms",roomId,"players",user.uid));
+  }catch(e){console.log(e);}
+ }
+ cleanup();roomId=null;owner=false;goHome();
+};
+</script>
+</body>
+</html>
