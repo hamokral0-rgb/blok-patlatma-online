@@ -65,6 +65,21 @@ body.bp .b{background-image:var(--bi);background-size:cover;background-position:
 @media(min-width:600px){#rekor{font-size:130px}}
 @keyframes rekor{0%{transform:scale(2.5);opacity:0}15%{transform:scale(1.1);opacity:1}30%,65%{transform:scale(1);opacity:1}100%{transform:scale(0);opacity:0}}
 @media(prefers-reduced-motion:reduce){.pop,#msg.on{animation-duration:.01s}}
+
+@media(max-height:900px){
+ body{--w:min(94vw,27vh,500px);gap:4px;padding:4px 0 6px}
+ header{line-height:1.05}
+ #score{font-size:38px;line-height:1}
+ #bar{margin-bottom:4px}
+ #multiPanel{padding:5px;font-size:13px}
+ #multiPanel input{padding:5px;margin:2px 0}
+ #multiPanel button{padding:4px 9px;margin:2px}
+ #players{margin-top:2px;line-height:1.25}
+ #tray{height:calc(var(--w)*.25);min-height:calc(var(--w)*.25)}
+ #joker{margin-top:4px;padding:6px 18px}
+ header .pick{padding:3px 7px;font-size:14px}
+ header [style*="margin-top:6px"]{margin-top:3px!important}
+}
 </style>
 </head>
 <body>
