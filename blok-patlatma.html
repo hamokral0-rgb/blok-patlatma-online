@@ -124,12 +124,16 @@ function disconnectRoom(){
  $m("players").innerHTML="";
 }
 $m("offlineMode").onclick=()=>{disconnectRoom();$m("roomControls").hidden=true;status("Çevrimdışı moddasın.");};
-$m("onlineMode").onclick=async()=>{
+async function ensureOnline(){
  $m("roomControls").hidden=false;
- try{if(!db){const app=initializeApp(firebaseConfig);db=getFirestore(app);auth=getAuth(app);}
-  if(!auth.currentUser){status("Misafir girişi yapılıyor...");await signInAnonymously(auth);}
-  playerId=auth.currentUser.uid;status("Online hazır. Oda oluştur veya kodla katıl.");
- }catch(e){status("Giriş hatası: "+e.message+" — Firebase Authentication bölümünde Anonymous girişini etkinleştir.");}
+ if(!db){const app=initializeApp(firebaseConfig);db=getFirestore(app);auth=getAuth(app);}
+ if(!auth.currentUser){status("Misafir girişi yapılıyor...");await signInAnonymously(auth);}
+ playerId=auth.currentUser.uid;
+ status("Online hazır. Oda oluştur veya kodla katıl.");
+}
+$m("onlineMode").onclick=async()=>{
+ try{await ensureOnline();}
+ catch(e){status("Giriş hatası: "+e.message+" — Firebase Authentication bölümünde Anonymous girişini etkinleştir.");}
 };
 async function enterRoom(code){
  if(!db || !auth || !auth.currentUser)throw new Error("Önce Online oda düğmesine basıp misafir girişi yap.");
@@ -153,7 +157,7 @@ async function enterRoom(code){
 }
 $m("createRoom").onclick=async()=>{
  try{
-  if(!db || !auth || !auth.currentUser)await $m("onlineMode").click();
+  if(!db || !auth || !auth.currentUser)await ensureOnline();
   if(!auth || !auth.currentUser)throw new Error("Misafir girişi yapılamadı.");
   currentName=safeName();
   const code=Math.random().toString(36).slice(2,8).toUpperCase();
