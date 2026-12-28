@@ -96,6 +96,7 @@ body.bp .b{background-image:var(--bi);background-size:cover;background-position:
 </div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 const firebaseConfig = {
  apiKey: "AIzaSyAB4KMV3HFzZA-_4TtdsZpEBRw3qq2UTls",
@@ -107,8 +108,7 @@ const firebaseConfig = {
  measurementId: "G-55Y43CSWLB"
 };
 const $m=id=>document.getElementById(id);
-let db=null, room=null, playerId=localStorage.getItem("bp-player-id")||("p"+Math.random().toString(36).slice(2,12)), stopPlayers=null, syncTimer=null, currentName="";
-localStorage.setItem("bp-player-id",playerId);
+let db=null, auth=null, room=null, playerId=null, stopPlayers=null, syncTimer=null, currentName="";
 function status(s){$m("multiStatus").textContent=s}
 function safeName(){return ($m("playerName").value.trim()||"Oyuncu").slice(0,18)}
 function showPlayers(list){
@@ -142,7 +142,7 @@ async function enterRoom(code){
  });
  syncTimer=setInterval(async()=>{
   if(!room)return;
-  try{await updateDoc(doc(db,"rooms",room,"players",playerId),{name:currentName,score:Number(document.getElementById("score").textContent)||0,updatedAt:serverTimestamp()});}
+  try{await updateDoc(doc(db,"rooms",room,"players",playerId),{score:Number(document.getElementById("score").textContent)||0,lastSeen:serverTimestamp()});}
   catch(e){status("Bağlantı koptu veya Firestore kuralları izin vermiyor.");}
  },1500);
  status("Online odadasın: "+code+" · Skorun arkadaşlarınla paylaşılır.");
