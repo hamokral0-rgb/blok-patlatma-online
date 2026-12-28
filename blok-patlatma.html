@@ -113,7 +113,7 @@ function status(s){$m("multiStatus").textContent=s}
 function safeName(){return ($m("playerName").value.trim()||"Oyuncu").slice(0,18)}
 function showPlayers(list){
  $m("players").innerHTML=list.map(p=>{
-  const admin=p.name==="hamokral0-rgb";
+  const admin=p.name.toLowerCase()==="brax";
   return (admin?'<span class="adminTag">👑 ADMIN</span> ':'')+String(p.name).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+" — "+(Number(p.score)||0)+" puan";
  }).join("<br>");
 }
