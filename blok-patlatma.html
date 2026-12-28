@@ -83,6 +83,17 @@ body.bp .b{background-image:var(--bi);background-size:cover;background-position:
  header [style*="margin-top:6px"]{margin-top:3px!important}
 }
 </style>
+
+<style id="apk-layout-fix">
+/* APK/WebView için sabit ve taşmayan yan yana oyun alanı */
+body{--w:min(68vw,540px)!important;overflow-x:hidden!important}
+#gameArea{width:100vw!important;max-width:100vw!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:0 2px!important;overflow:visible!important}
+#board{width:var(--w)!important;min-width:0!important;flex:0 0 var(--w)!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;grid-template-rows:repeat(8,minmax(0,1fr))!important}
+#tray{width:min(26vw,180px)!important;min-width:0!important;height:var(--w)!important;min-height:var(--w)!important;flex:0 0 min(26vw,180px)!important;grid-template-columns:1fr!important;grid-template-rows:repeat(3,minmax(0,1fr))!important;overflow:visible!important}
+#tray .slot{min-width:0!important;min-height:0!important;overflow:visible!important}
+@media(max-width:360px){body{--w:66vw!important}#tray{width:28vw!important;flex-basis:28vw!important}}
+</style>
+
 </head>
 <body>
 <header><div id="best"></div><div id="score">0</div><button class="mini" id="snd" aria-label="Sesi aç veya kapat"><i class="ic snd"></i></button><div id="lv"></div><div id="bar"><i id="fill"></i></div><select id="theme" aria-label="Tema"><option value="">Klasik tema</option><option value="candy">Şeker tema</option><option value="neon">Neon tema</option><option value="forest">Orman tema</option></select> <label class="pick"><i class="ic cam"></i> Fotoğraf<input type="file" id="photo" accept="image/*" hidden></label> <button class="pick" id="nophoto" hidden>Kaldır</button><div style="margin-top:6px"><label class="pick"><i class="ic puz"></i> Blok fotoğrafı<input type="file" id="bphoto" accept="image/*" hidden></label> <button class="pick" id="nobphoto" hidden>Kaldır</button></div><div style="margin-top:6px"><label class="pick">Rekor sesi seç<input type="file" id="vfile" accept="audio/*" hidden></label> <button class="pick" id="vtest">Dinle</button></div></header>
@@ -346,7 +357,7 @@ function el(p,size){
  return d;
 }
 function tray(){
- const size=Math.min($('board').clientWidth/N*.50,$('tray').clientWidth/5);
+ const size=Math.min($('board').clientWidth/N*.72,$('tray').clientWidth/5);
  $('tray').innerHTML='';
  pieces.forEach((p,i)=>{
   const s=document.createElement('div');s.className='slot';
