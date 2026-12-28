@@ -124,18 +124,21 @@ function disconnectRoom(){
  $m("players").innerHTML="";
 }
 $m("offlineMode").onclick=()=>{disconnectRoom();$m("roomControls").hidden=true;status("Çevrimdışı moddasın.");};
-$m("onlineMode").onclick=()=>{
+$m("onlineMode").onclick=async()=>{
  $m("roomControls").hidden=false;
- if(!db){try{db=getFirestore(initializeApp(firebaseConfig));status("Online hazır. Oda oluştur veya kodla katıl.");}catch(e){status("Firebase başlatılamadı: "+e.message);}}
- else status("Oda oluştur veya kodla katıl.");
+ try{if(!db){const app=initializeApp(firebaseConfig);db=getFirestore(app);auth=getAuth(app);}
+  if(!auth.currentUser){status("Misafir girişi yapılıyor...");await signInAnonymously(auth);}
+  playerId=auth.currentUser.uid;status("Online hazır. Oda oluştur veya kodla katıl.");
+ }catch(e){status("Giriş hatası: "+e.message+" — Firebase Authentication bölümünde Anonymous girişini etkinleştir.");}
 };
 async function enterRoom(code){
- if(!db)throw new Error("Önce Online oda düğmesine bas.");
+ if(!db || !auth || !auth.currentUser)throw new Error("Önce Online oda düğmesine basıp misafir girişi yap.");
  currentName=safeName();
  const ref=doc(db,"rooms",code), snap=await getDoc(ref);
  if(!snap.exists())throw new Error("Bu oda bulunamadı. Oda kodunu kontrol et.");
+ if(snap.data().status!=="open")throw new Error("Bu oda kapalı.");
  room=code;
- await setDoc(doc(db,"rooms",code,"players",playerId),{name:currentName,score:0,joinedAt:serverTimestamp()});
+ await setDoc(doc(db,"rooms",code,"players",playerId),{uid:playerId,name:currentName,score:0,lastSeen:serverTimestamp(),joinedAt:serverTimestamp()});
  $m("roomCode").value=code;
  stopPlayers=onSnapshot(collection(db,"rooms",code,"players"),s=>{
   const list=s.docs.map(d=>d.data()).sort((a,b)=>(b.score||0)-(a.score||0));
@@ -150,9 +153,11 @@ async function enterRoom(code){
 }
 $m("createRoom").onclick=async()=>{
  try{
-  if(!db)$m("onlineMode").click();
+  if(!db || !auth || !auth.currentUser)await $m("onlineMode").click();
+  if(!auth || !auth.currentUser)throw new Error("Misafir girişi yapılamadı.");
+  currentName=safeName();
   const code=Math.random().toString(36).slice(2,8).toUpperCase();
-  await setDoc(doc(db,"rooms",code),{createdAt:serverTimestamp(),game:"blok-patlatma"});
+  await setDoc(doc(db,"rooms",code),{code,ownerUid:auth.currentUser.uid,ownerName:currentName,status:"open",createdAt:serverTimestamp(),heartbeatAt:serverTimestamp(),expiresAt:new Date(Date.now()+7200000)});
   await enterRoom(code);status("Oda hazır! Arkadaşlarına bu kodu gönder: "+code);
  }catch(e){status("Hata: "+e.message);}
 };
