@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Blok Patlatma</title>
-<meta name="claude:search" content="Block Blast tarzı bir blok bulmaca oyunu. Parçaları 8x8 tahtaya sürükleyip satır ve sütunları patlatarak puan toplarsınız. Parlak renkli bloklar, kombo ve en yüksek skor.">
+<meta name="claude:search" content="Block Blast tarzı bir blok bulmaca oyunu. Parçaları 6x6 tahtaya sürükleyip satır ve sütunları patlatarak puan toplarsınız. Parlak renkli bloklar, kombo ve en yüksek skor.">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:#5b6fd6;--board:#2b3577;--cell:#353f8a;--ink:#fff;--gold:#ffd54a;--panel:#232c66;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -17,7 +17,7 @@ header{width:var(--w);text-align:center;position:relative}
 #score{font-size:56px;font-weight:800;line-height:1.1}
 #best{position:absolute;left:0;top:4px;color:var(--gold);font-size:18px}
 body{--w:min(94vw,44vh,440px)}
-#board{width:var(--w);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);gap:2px;padding:6px;background:var(--board);border-radius:10px}
+#board{width:var(--w);aspect-ratio:1;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr);gap:2px;padding:6px;background:var(--board);border-radius:10px}
 .cell{background:var(--cell);border-radius:4px}
 .b{background:var(--c);border-radius:4px;box-shadow:inset 0 4px 0 #fff6,inset 0 -4px 0 #0004,inset 3px 0 0 #fff3,inset -3px 0 0 #0002}
 .ghost{opacity:.45}
@@ -177,7 +177,7 @@ $m("leaveRoom").onclick=()=>{disconnectRoom();status("Odadan çıktın. Çevrimd
 <div id="msg"></div>
 <div id="over"><div><h2>Hamle kalmadı</h2><p id="final"></p><button id="again">Tekrar oyna</button></div></div>
 <script>
-const N=8,$=id=>document.getElementById(id);
+const N=6,$=id=>document.getElementById(id);
 const COL=[0,1,2,3,4,5,6].map(i=>`var(--k${i})`);
 let level=1,muted=false,ac,said=false,jok=3;
 const voice=new Audio();
