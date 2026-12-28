@@ -11,8 +11,8 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171c40;--board:#242b5e;--cell:#2e366f;--panel:#2e366f}}
 :root[data-theme="dark"]{--bg:#171c40;--board:#242b5e;--cell:#2e366f;--panel:#2e366f}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%}
-body{background:var(--bg);color:var(--ink);font-family:'Baloo 2',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;min-height:100dvh;height:auto;padding:8px 0 16px;user-select:none;-webkit-user-select:none;overflow-x:hidden;overflow-y:auto}
+html{min-height:100%;height:auto;overflow-y:auto;touch-action:pan-y}body{min-height:100%;touch-action:pan-y}
+body{background:var(--bg);color:var(--ink);font-family:'Baloo 2',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;min-height:100dvh;height:auto;padding:8px 0 16px;user-select:none;-webkit-user-select:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y}
 header{width:var(--w);text-align:center;position:relative}
 #score{font-size:56px;font-weight:800;line-height:1.1}
 #best{position:absolute;left:0;top:4px;color:var(--gold);font-size:18px}
