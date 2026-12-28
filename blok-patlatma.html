@@ -93,22 +93,6 @@ body.bp .b{background-image:var(--bi);background-size:cover;background-position:
 #players{font-size:13px;margin-top:6px;line-height:1.6}
 .adminTag{background:#ffd54a;color:#332400;border-radius:5px;padding:1px 5px;font-weight:900}
 </style>
-<div id="multiPanel">
- <div style="font-weight:800;margin-bottom:4px">🎮 OYUN MODU</div>
- <input id="playerName" maxlength="18" placeholder="Oyuncu adın">
- <div>
-  <button id="offlineMode">Çevrimdışı oyna</button>
-  <button id="onlineMode">🌐 Online oda</button>
- </div>
- <div id="roomControls" hidden>
-  <input id="roomCode" maxlength="6" placeholder="Oda kodu (6 karakter)">
-  <button id="createRoom">Oda oluştur</button>
-  <button id="joinRoom">Odaya katıl</button>
-  <button id="leaveRoom">Odadan çık</button>
- </div>
- <div id="multiStatus">Çevrimdışı moddasın.</div>
- <div id="players"></div>
-</div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
@@ -189,6 +173,22 @@ $m("leaveRoom").onclick=()=>{disconnectRoom();status("Odadan çıktın. Çevrimd
 <div id="board" aria-label="Oyun tahtası"></div>
 <div id="tray"></div>
 <button class="pick" id="joker"></button>
+<div id="multiPanel">
+ <div style="font-weight:800;margin-bottom:4px">🎮 OYUN MODU</div>
+ <input id="playerName" maxlength="18" placeholder="Oyuncu adın">
+ <div>
+  <button id="offlineMode">Çevrimdışı oyna</button>
+  <button id="onlineMode">🌐 Online oda</button>
+ </div>
+ <div id="roomControls" hidden>
+  <input id="roomCode" maxlength="6" placeholder="Oda kodu (6 karakter)">
+  <button id="createRoom">Oda oluştur</button>
+  <button id="joinRoom">Odaya katıl</button>
+  <button id="leaveRoom">Odadan çık</button>
+ </div>
+ <div id="multiStatus">Çevrimdışı moddasın.</div>
+ <div id="players"></div>
+</div>
 <div id="msg"></div>
 <div id="over"><div><h2>Hamle kalmadı</h2><p id="final"></p><button id="again">Tekrar oyna</button></div></div>
 <script>
