@@ -69,6 +69,99 @@ body.bp .b{background-image:var(--bi);background-size:cover;background-position:
 </head>
 <body>
 <header><div id="best"></div><div id="score">0</div><button class="mini" id="snd" aria-label="Sesi aç veya kapat"><i class="ic snd"></i></button><div id="lv"></div><div id="bar"><i id="fill"></i></div><select id="theme" aria-label="Tema"><option value="">Klasik tema</option><option value="candy">Şeker tema</option><option value="neon">Neon tema</option><option value="forest">Orman tema</option></select> <label class="pick"><i class="ic cam"></i> Fotoğraf<input type="file" id="photo" accept="image/*" hidden></label> <button class="pick" id="nophoto" hidden>Kaldır</button><div style="margin-top:6px"><label class="pick"><i class="ic puz"></i> Blok fotoğrafı<input type="file" id="bphoto" accept="image/*" hidden></label> <button class="pick" id="nobphoto" hidden>Kaldır</button></div><div style="margin-top:6px"><label class="pick">Rekor sesi seç<input type="file" id="vfile" accept="audio/*" hidden></label> <button class="pick" id="vtest">Dinle</button></div></header>
+
+<style>
+#multiPanel{width:var(--w);background:var(--panel);padding:10px;border-radius:12px;text-align:center;font-size:15px}
+#multiPanel input{width:100%;padding:9px;border:0;border-radius:8px;margin:4px 0;font:600 16px system-ui}
+#multiPanel button{font-size:15px;padding:7px 12px;margin:4px}
+#multiStatus{font-size:13px;opacity:.9;margin-top:5px;min-height:18px}
+#players{font-size:13px;margin-top:6px;line-height:1.6}
+.adminTag{background:#ffd54a;color:#332400;border-radius:5px;padding:1px 5px;font-weight:900}
+</style>
+<div id="multiPanel">
+ <div style="font-weight:800;margin-bottom:4px">🎮 OYUN MODU</div>
+ <input id="playerName" maxlength="18" placeholder="Oyuncu adın">
+ <div>
+  <button id="offlineMode">Çevrimdışı oyna</button>
+  <button id="onlineMode">🌐 Online oda</button>
+ </div>
+ <div id="roomControls" hidden>
+  <input id="roomCode" maxlength="6" placeholder="Oda kodu (6 karakter)">
+  <button id="createRoom">Oda oluştur</button>
+  <button id="joinRoom">Odaya katıl</button>
+  <button id="leaveRoom">Odadan çık</button>
+ </div>
+ <div id="multiStatus">Çevrimdışı moddasın.</div>
+ <div id="players"></div>
+</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+const firebaseConfig = {
+ apiKey: "AIzaSyAB4KMV3HFzZA-_4TtdsZpEBRw3qq2UTls",
+ authDomain: "blok-patlatma-online-de8b3.firebaseapp.com",
+ projectId: "blok-patlatma-online-de8b3",
+ storageBucket: "blok-patlatma-online-de8b3.firebasestorage.app",
+ messagingSenderId: "137549702118",
+ appId: "1:137549702118:web:656b4184f7928fa8b16c27",
+ measurementId: "G-55Y43CSWLB"
+};
+const $m=id=>document.getElementById(id);
+let db=null, room=null, playerId=localStorage.getItem("bp-player-id")||("p"+Math.random().toString(36).slice(2,12)), stopPlayers=null, syncTimer=null, currentName="";
+localStorage.setItem("bp-player-id",playerId);
+function status(s){$m("multiStatus").textContent=s}
+function safeName(){return ($m("playerName").value.trim()||"Oyuncu").slice(0,18)}
+function showPlayers(list){
+ $m("players").innerHTML=list.map(p=>{
+  const admin=p.name==="hamokral0-rgb";
+  return (admin?'<span class="adminTag">👑 ADMIN</span> ':'')+String(p.name).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+" — "+(Number(p.score)||0)+" puan";
+ }).join("<br>");
+}
+function disconnectRoom(){
+ if(stopPlayers)stopPlayers();stopPlayers=null;
+ if(syncTimer)clearInterval(syncTimer);syncTimer=null;room=null;
+ $m("players").innerHTML="";
+}
+$m("offlineMode").onclick=()=>{disconnectRoom();$m("roomControls").hidden=true;status("Çevrimdışı moddasın.");};
+$m("onlineMode").onclick=()=>{
+ $m("roomControls").hidden=false;
+ if(!db){try{db=getFirestore(initializeApp(firebaseConfig));status("Online hazır. Oda oluştur veya kodla katıl.");}catch(e){status("Firebase başlatılamadı: "+e.message);}}
+ else status("Oda oluştur veya kodla katıl.");
+};
+async function enterRoom(code){
+ if(!db)throw new Error("Önce Online oda düğmesine bas.");
+ currentName=safeName();
+ const ref=doc(db,"rooms",code), snap=await getDoc(ref);
+ if(!snap.exists())throw new Error("Bu oda bulunamadı. Oda kodunu kontrol et.");
+ room=code;
+ await setDoc(doc(db,"rooms",code,"players",playerId),{name:currentName,score:0,joinedAt:serverTimestamp()});
+ $m("roomCode").value=code;
+ stopPlayers=onSnapshot(collection(db,"rooms",code,"players"),s=>{
+  const list=s.docs.map(d=>d.data()).sort((a,b)=>(b.score||0)-(a.score||0));
+  showPlayers(list);
+ });
+ syncTimer=setInterval(async()=>{
+  if(!room)return;
+  try{await updateDoc(doc(db,"rooms",room,"players",playerId),{name:currentName,score:Number(document.getElementById("score").textContent)||0,updatedAt:serverTimestamp()});}
+  catch(e){status("Bağlantı koptu veya Firestore kuralları izin vermiyor.");}
+ },1500);
+ status("Online odadasın: "+code+" · Skorun arkadaşlarınla paylaşılır.");
+}
+$m("createRoom").onclick=async()=>{
+ try{
+  if(!db)$m("onlineMode").click();
+  const code=Math.random().toString(36).slice(2,8).toUpperCase();
+  await setDoc(doc(db,"rooms",code),{createdAt:serverTimestamp(),game:"blok-patlatma"});
+  await enterRoom(code);status("Oda hazır! Arkadaşlarına bu kodu gönder: "+code);
+ }catch(e){status("Hata: "+e.message);}
+};
+$m("joinRoom").onclick=async()=>{
+ try{const code=$m("roomCode").value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(code))throw new Error("6 karakterli oda kodu gir.");await enterRoom(code);}
+ catch(e){status("Hata: "+e.message);}
+};
+$m("leaveRoom").onclick=()=>{disconnectRoom();status("Odadan çıktın. Çevrimdışı oynayabilirsin.");};
+</script>
+
 <div id="board" aria-label="Oyun tahtası"></div>
 <div id="tray"></div>
 <button class="pick" id="joker"></button>
